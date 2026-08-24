@@ -1,12 +1,14 @@
 package com.naturals.franchise.auth.controller;
 
 import com.naturals.franchise.auth.dto.request.ActivateRequest;
+import com.naturals.franchise.auth.dto.request.CreateUserRequest;
 import com.naturals.franchise.auth.dto.request.ForgotPasswordRequest;
 import com.naturals.franchise.auth.dto.request.LoginRequest;
 import com.naturals.franchise.auth.dto.request.MfaEnableRequest;
 import com.naturals.franchise.auth.dto.request.MfaVerifyRequest;
 import com.naturals.franchise.auth.dto.request.RefreshRequest;
 import com.naturals.franchise.auth.dto.request.LogoutRequest;
+import com.naturals.franchise.auth.dto.request.RegisterRequest;
 import com.naturals.franchise.auth.dto.request.ResetPasswordRequest;
 import com.naturals.franchise.auth.dto.response.LoginResponse;
 import com.naturals.franchise.auth.dto.response.MfaSetupResponse;
@@ -14,6 +16,7 @@ import com.naturals.franchise.auth.dto.response.TokenResponse;
 import com.naturals.franchise.auth.security.CustomUserDetails;
 import com.naturals.franchise.auth.security.JwtTokenProvider;
 import com.naturals.franchise.auth.service.AuthService;
+import com.naturals.franchise.auth.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -25,15 +28,30 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/v1/auth")
 public class AuthController {
 
     private final AuthService authService;
+    private final UserService userService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, UserService userService) {
         this.authService = authService;
+        this.userService = userService;
+    }
+
+    @PostMapping("/register")
+    public ResponseEntity<Map<String, String>> register(@Valid @RequestBody RegisterRequest req) {
+        CreateUserRequest createReq = new CreateUserRequest();
+        createReq.setFullName(req.getFullName());
+        createReq.setEmail(req.getEmail());
+        createReq.setPhoneNumber(req.getPhoneNumber());
+        createReq.setRoleNames(Set.of("FRANCHISEE"));
+        userService.createUser(createReq);
+        return ResponseEntity.ok(Map.of(
+            "message", "Account created. Check your email for the activation link."));
     }
 
     @PostMapping("/login")

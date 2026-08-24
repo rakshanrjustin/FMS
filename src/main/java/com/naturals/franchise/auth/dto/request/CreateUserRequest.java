@@ -4,6 +4,8 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+import java.util.Set;
+
 public class CreateUserRequest {
 
     @NotBlank
@@ -17,6 +19,8 @@ public class CreateUserRequest {
     @Size(max = 20)
     private String phoneNumber;
 
+    private Set<String> roleNames;
+
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
 
@@ -25,4 +29,7 @@ public class CreateUserRequest {
 
     public String getPhoneNumber() { return phoneNumber; }
     public void setPhoneNumber(String phoneNumber) { this.phoneNumber = phoneNumber; }
+
+    public Set<String> getRoleNames() { return roleNames; }
+    public void setRoleNames(Set<String> roleNames) { this.roleNames = roleNames; }
 }

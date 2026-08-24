@@ -5,6 +5,7 @@
 /Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/exception/TokenExpiredException.java
 /Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/service/impl/TokenHelper.java
 /Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/profile/repository/SalonFirmHistoryRepository.java
+/Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/profile/repository/ProfileSectionStatusHistoryRepository.java
 /Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/profile/entity/Salon.java
 /Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/profile/exception/FirmNotFoundException.java
 /Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/profile/exception/ProfileAccessDeniedException.java
@@ -23,6 +24,7 @@
 /Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/profile/service/ProfileCompletenessService.java
 /Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/profile/exception/FranchiseeNotFoundException.java
 /Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/profile/dto/request/CreateSalonRequest.java
+/Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/profile/entity/ProfileSectionStatusHistory.java
 /Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/service/TotpService.java
 /Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/entity/RefreshToken.java
 /Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/dto/request/MfaEnableRequest.java
@@ -47,6 +49,7 @@
 /Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/profile/repository/ProfileSectionStatusRepository.java
 /Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/profile/repository/FirmRepository.java
 /Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/profile/dto/response/DocumentResponse.java
+/Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/dto/request/RegisterRequest.java
 /Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/profile/dto/request/UpdateFranchiseeRequest.java
 /Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/service/impl/UserServiceImpl.java
 /Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/profile/exception/ProfileValidationException.java
@@ -59,6 +62,7 @@
 /Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/exception/InvalidCredentialsException.java
 /Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/profile/dto/request/CreateFranchiseeRequest.java
 /Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/service/impl/AuditServiceImpl.java
+/Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/DevDataSeeder.java
 /Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/profile/service/ProfileSectionService.java
 /Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/exception/InvalidTokenException.java
 /Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/security/JwtTokenProvider.java
@@ -113,6 +117,7 @@
 /Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/profile/service/FirmService.java
 /Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/repository/RefreshTokenRepository.java
 /Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/repository/RoleRepository.java
+/Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/profile/dto/response/ProfileSectionStatusHistoryResponse.java
 /Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/repository/LoginAuditLogRepository.java
 /Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/profile/service/impl/FranchiseeServiceImpl.java
 /Users/rakshanjustin/FMS/src/main/java/com/naturals/franchise/auth/profile/controller/FirmController.java

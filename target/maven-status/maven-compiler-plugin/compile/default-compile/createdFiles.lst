@@ -28,6 +28,7 @@ com/naturals/franchise/auth/profile/dto/request/FranchiseeRelationRequest.class
 com/naturals/franchise/auth/profile/service/impl/LocalDocumentStorageServiceImpl.class
 com/naturals/franchise/auth/entity/Role.class
 com/naturals/franchise/auth/security/JwtTokenProvider.class
+com/naturals/franchise/auth/profile/dto/response/ProfileSectionStatusHistoryResponse.class
 com/naturals/franchise/auth/dto/response/ApiError.class
 com/naturals/franchise/auth/profile/enums/ProfileSection.class
 com/naturals/franchise/auth/profile/service/impl/ProfileSubmitValidator.class
@@ -40,6 +41,7 @@ com/naturals/franchise/auth/profile/controller/FranchiseeController.class
 com/naturals/franchise/auth/profile/service/DocumentService.class
 com/naturals/franchise/auth/service/impl/AuditServiceImpl.class
 com/naturals/franchise/auth/profile/repository/AgreementRepository.class
+com/naturals/franchise/auth/dto/request/RegisterRequest.class
 com/naturals/franchise/auth/repository/RefreshTokenRepository.class
 com/naturals/franchise/auth/profile/exception/SalonNotFoundException.class
 com/naturals/franchise/auth/FranchiseAuthApplication.class
@@ -52,6 +54,7 @@ com/naturals/franchise/auth/profile/service/impl/FirmServiceImpl.class
 com/naturals/franchise/auth/profile/service/impl/ProfileSectionServiceImpl.class
 com/naturals/franchise/auth/profile/service/FranchiseeService.class
 com/naturals/franchise/auth/profile/service/ProfileCompletenessService.class
+com/naturals/franchise/auth/DevDataSeeder.class
 com/naturals/franchise/auth/repository/UserRepository.class
 com/naturals/franchise/auth/profile/enums/RelationType.class
 com/naturals/franchise/auth/exception/InvalidCredentialsException.class
@@ -68,6 +71,7 @@ com/naturals/franchise/auth/profile/repository/ProfileDocumentRepository.class
 com/naturals/franchise/auth/profile/entity/FranchiseeOwnershipHistory.class
 com/naturals/franchise/auth/dto/request/ActivateRequest.class
 com/naturals/franchise/auth/profile/entity/Salon.class
+com/naturals/franchise/auth/profile/repository/ProfileSectionStatusHistoryRepository.class
 com/naturals/franchise/auth/profile/dto/response/DocumentResponse.class
 com/naturals/franchise/auth/profile/service/impl/ImportantDateServiceImpl.class
 com/naturals/franchise/auth/profile/dto/request/CreateSalonRequest.class
@@ -110,6 +114,7 @@ com/naturals/franchise/auth/exception/TokenExpiredException.class
 com/naturals/franchise/auth/enums/UserStatus.class
 com/naturals/franchise/auth/exception/InvalidTokenException.class
 com/naturals/franchise/auth/entity/UserActionToken.class
+com/naturals/franchise/auth/profile/entity/ProfileSectionStatusHistory.class
 com/naturals/franchise/auth/dto/request/RefreshRequest.class
 com/naturals/franchise/auth/dto/response/MfaSetupResponse.class
 com/naturals/franchise/auth/service/impl/TokenHelper.class

@@ -18,14 +18,18 @@ import com.naturals.franchise.auth.profile.enums.SectionStatus;
 import com.naturals.franchise.auth.profile.exception.FranchiseeNotFoundException;
 import com.naturals.franchise.auth.profile.exception.ProfileAccessDeniedException;
 import com.naturals.franchise.auth.profile.exception.ProfileValidationException;
+import com.naturals.franchise.auth.profile.entity.ProfileSectionStatusHistory;
 import com.naturals.franchise.auth.profile.repository.FirmRepository;
 import com.naturals.franchise.auth.profile.repository.FranchiseeRelationRepository;
 import com.naturals.franchise.auth.profile.repository.FranchiseeRepository;
+import com.naturals.franchise.auth.profile.repository.ProfileSectionStatusHistoryRepository;
 import com.naturals.franchise.auth.profile.repository.ProfileSectionStatusRepository;
 import com.naturals.franchise.auth.profile.repository.SalonRepository;
 import com.naturals.franchise.auth.profile.service.FranchiseeService;
 import com.naturals.franchise.auth.profile.service.ImportantDateService;
 import com.naturals.franchise.auth.profile.service.NotificationDispatchService;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,6 +45,7 @@ public class FranchiseeServiceImpl implements FranchiseeService {
     private final FirmRepository firmRepo;
     private final SalonRepository salonRepo;
     private final ProfileSectionStatusRepository sectionRepo;
+    private final ProfileSectionStatusHistoryRepository historyRepo;
     private final ProfileSubmitValidator submitValidator;
     private final ImportantDateService importantDateService;
     private final NotificationDispatchService notificationService;
@@ -50,6 +55,7 @@ public class FranchiseeServiceImpl implements FranchiseeService {
                                  FirmRepository firmRepo,
                                  SalonRepository salonRepo,
                                  ProfileSectionStatusRepository sectionRepo,
+                                 ProfileSectionStatusHistoryRepository historyRepo,
                                  ProfileSubmitValidator submitValidator,
                                  ImportantDateService importantDateService,
                                  NotificationDispatchService notificationService) {
@@ -58,6 +64,7 @@ public class FranchiseeServiceImpl implements FranchiseeService {
         this.firmRepo = firmRepo;
         this.salonRepo = salonRepo;
         this.sectionRepo = sectionRepo;
+        this.historyRepo = historyRepo;
         this.submitValidator = submitValidator;
         this.importantDateService = importantDateService;
         this.notificationService = notificationService;
@@ -129,9 +136,12 @@ public class FranchiseeServiceImpl implements FranchiseeService {
         List<ProfileSectionStatus> statuses = sectionRepo.findByFranchiseeId(id);
         for (ProfileSectionStatus s : statuses) {
             if (s.getStatus() == SectionStatus.DRAFT || s.getStatus() == SectionStatus.REJECTED) {
+                SectionStatus oldStatus = s.getStatus();
                 s.setStatus(SectionStatus.SUBMITTED);
                 s.setRejectionReason(null);
+                s.setUpdatedBy(callerUserId);
                 sectionRepo.save(s);
+                recordHistory(id, s.getSectionName(), oldStatus, SectionStatus.SUBMITTED, callerUserId, null);
             }
         }
 
@@ -195,6 +205,15 @@ public class FranchiseeServiceImpl implements FranchiseeService {
         resetSectionToDraftIfRejected(franchiseeId, ProfileSection.RELATIONS);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public Page<FranchiseeResponse> listFranchisees(SectionStatus sectionStatus, Pageable pageable) {
+        Page<Franchisee> page = (sectionStatus != null)
+                ? franchiseeRepo.findByAnySectionStatus(sectionStatus, pageable)
+                : franchiseeRepo.findAll(pageable);
+        return page.map(this::buildResponse);
+    }
+
     private void applyRelationFields(FranchiseeRelation rel, FranchiseeRelationRequest req) {
         rel.setName(req.getName());
         rel.setRelationType(req.getRelationType());
@@ -217,6 +236,19 @@ public class FranchiseeServiceImpl implements FranchiseeService {
                     s.setRejectionReason(null);
                     sectionRepo.save(s);
                 });
+    }
+
+    private void recordHistory(Long franchiseeId, ProfileSection section,
+                               SectionStatus oldStatus, SectionStatus newStatus,
+                               Long changedBy, String reason) {
+        ProfileSectionStatusHistory h = new ProfileSectionStatusHistory();
+        h.setFranchiseeId(franchiseeId);
+        h.setSectionName(section);
+        h.setOldStatus(oldStatus);
+        h.setNewStatus(newStatus);
+        h.setChangedBy(changedBy);
+        h.setReason(reason);
+        historyRepo.save(h);
     }
 
     private FranchiseeResponse buildResponse(Franchisee f) {

@@ -1,13 +1,16 @@
 package com.naturals.franchise.auth.profile.service.impl;
 
+import com.naturals.franchise.auth.profile.dto.response.ProfileSectionStatusHistoryResponse;
 import com.naturals.franchise.auth.profile.dto.response.ProfileSectionStatusResponse;
 import com.naturals.franchise.auth.profile.entity.Franchisee;
 import com.naturals.franchise.auth.profile.entity.ProfileSectionStatus;
+import com.naturals.franchise.auth.profile.entity.ProfileSectionStatusHistory;
 import com.naturals.franchise.auth.profile.enums.FranchiseeStatus;
 import com.naturals.franchise.auth.profile.enums.ProfileSection;
 import com.naturals.franchise.auth.profile.enums.SectionStatus;
 import com.naturals.franchise.auth.profile.exception.FranchiseeNotFoundException;
 import com.naturals.franchise.auth.profile.repository.FranchiseeRepository;
+import com.naturals.franchise.auth.profile.repository.ProfileSectionStatusHistoryRepository;
 import com.naturals.franchise.auth.profile.repository.ProfileSectionStatusRepository;
 import com.naturals.franchise.auth.profile.service.NotificationDispatchService;
 import com.naturals.franchise.auth.profile.service.ProfileSectionService;
@@ -22,13 +25,16 @@ import java.util.stream.Collectors;
 public class ProfileSectionServiceImpl implements ProfileSectionService {
 
     private final ProfileSectionStatusRepository sectionRepo;
+    private final ProfileSectionStatusHistoryRepository historyRepo;
     private final FranchiseeRepository franchiseeRepo;
     private final NotificationDispatchService notificationService;
 
     public ProfileSectionServiceImpl(ProfileSectionStatusRepository sectionRepo,
+                                     ProfileSectionStatusHistoryRepository historyRepo,
                                      FranchiseeRepository franchiseeRepo,
                                      NotificationDispatchService notificationService) {
         this.sectionRepo = sectionRepo;
+        this.historyRepo = historyRepo;
         this.franchiseeRepo = franchiseeRepo;
         this.notificationService = notificationService;
     }
@@ -43,14 +49,25 @@ public class ProfileSectionServiceImpl implements ProfileSectionService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<ProfileSectionStatusHistoryResponse> getSectionHistory(Long franchiseeId, ProfileSection section) {
+        return historyRepo.findByFranchiseeIdAndSectionNameOrderByChangedAtDesc(franchiseeId, section)
+                .stream()
+                .map(ProfileSectionStatusHistoryResponse::from)
+                .collect(Collectors.toList());
+    }
+
+    @Override
     public ProfileSectionStatusResponse verifySection(Long franchiseeId, ProfileSection section, Long adminUserId) {
         ProfileSectionStatus status = requireSectionStatus(franchiseeId, section);
 
+        SectionStatus oldStatus = status.getStatus();
         status.setStatus(SectionStatus.VERIFIED);
         status.setRejectionReason(null);
         status.setUpdatedBy(adminUserId);
         sectionRepo.save(status);
 
+        recordHistory(franchiseeId, section, oldStatus, SectionStatus.VERIFIED, adminUserId, null);
         flipToOnboardedIfAllVerified(franchiseeId);
         notificationService.notifySectionVerified(franchiseeId, section);
 
@@ -62,14 +79,34 @@ public class ProfileSectionServiceImpl implements ProfileSectionService {
                                                       String reason, Long adminUserId) {
         ProfileSectionStatus status = requireSectionStatus(franchiseeId, section);
 
+        SectionStatus oldStatus = status.getStatus();
         status.setStatus(SectionStatus.REJECTED);
         status.setRejectionReason(reason);
         status.setUpdatedBy(adminUserId);
         sectionRepo.save(status);
 
+        recordHistory(franchiseeId, section, oldStatus, SectionStatus.REJECTED, adminUserId, reason);
+
+        if (oldStatus == SectionStatus.VERIFIED) {
+            flipToIncompleteIfOnboarded(franchiseeId);
+        }
+
         notificationService.notifySectionRejected(franchiseeId, section, reason);
 
         return ProfileSectionStatusResponse.from(status);
+    }
+
+    private void recordHistory(Long franchiseeId, ProfileSection section,
+                               SectionStatus oldStatus, SectionStatus newStatus,
+                               Long changedBy, String reason) {
+        ProfileSectionStatusHistory h = new ProfileSectionStatusHistory();
+        h.setFranchiseeId(franchiseeId);
+        h.setSectionName(section);
+        h.setOldStatus(oldStatus);
+        h.setNewStatus(newStatus);
+        h.setChangedBy(changedBy);
+        h.setReason(reason);
+        historyRepo.save(h);
     }
 
     private ProfileSectionStatus requireSectionStatus(Long franchiseeId, ProfileSection section) {
@@ -89,5 +126,14 @@ public class ProfileSectionServiceImpl implements ProfileSectionService {
             franchiseeRepo.save(f);
             notificationService.notifyOnboarded(franchiseeId);
         }
+    }
+
+    private void flipToIncompleteIfOnboarded(Long franchiseeId) {
+        franchiseeRepo.findById(franchiseeId).ifPresent(f -> {
+            if (f.getOverallStatus() == FranchiseeStatus.ONBOARDED) {
+                f.setOverallStatus(FranchiseeStatus.INCOMPLETE);
+                franchiseeRepo.save(f);
+            }
+        });
     }
 }

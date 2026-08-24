@@ -13,12 +13,15 @@ public class ProfileSectionStatusResponse {
     private String rejectionReason;
     private LocalDateTime updatedAt;
 
+    private Long updatedBy;
+
     public static ProfileSectionStatusResponse from(ProfileSectionStatus s) {
         ProfileSectionStatusResponse r = new ProfileSectionStatusResponse();
         r.sectionName = s.getSectionName();
         r.status = s.getStatus();
         r.rejectionReason = s.getRejectionReason();
         r.updatedAt = s.getUpdatedAt();
+        r.updatedBy = s.getUpdatedBy();
         return r;
     }
 
@@ -33,4 +36,7 @@ public class ProfileSectionStatusResponse {
 
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+
+    public Long getUpdatedBy() { return updatedBy; }
+    public void setUpdatedBy(Long updatedBy) { this.updatedBy = updatedBy; }
 }

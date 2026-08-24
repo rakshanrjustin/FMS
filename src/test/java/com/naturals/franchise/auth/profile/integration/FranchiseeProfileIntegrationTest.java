@@ -333,6 +333,106 @@ class FranchiseeProfileIntegrationTest {
                 .andExpect(jsonPath("$.relations").isEmpty());
     }
 
+    // ── A1: List franchisees (admin-only) ─────────────────────────────────────
+
+    @Test
+    @DisplayName("FRANCHISEE calling GET /franchisees gets 403")
+    void listFranchisees_asFranchisee_returns403() throws Exception {
+        mockMvc.perform(get("/api/v1/franchisees")
+                        .header("Authorization", "Bearer " + franchiseeToken))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Admin gets filtered page from GET /franchisees?sectionStatus=SUBMITTED")
+    void listFranchisees_withSectionStatusFilter_returnsPage() throws Exception {
+        // Create and submit a franchisee profile
+        Map<String, Object> createReq = Map.of("franchiseeType", "INDIVIDUAL");
+        MvcResult createResult = mockMvc.perform(post("/api/v1/franchisees")
+                        .header("Authorization", "Bearer " + franchiseeToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(createReq)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long franchiseeId = extractLong(createResult, "id");
+
+        fillMandatoryInfo(franchiseeId);
+        addRelation(franchiseeId);
+        long firmId = createFirm(franchiseeId);
+        createSalon(firmId);
+
+        mockMvc.perform(post("/api/v1/franchisees/" + franchiseeId + "/submit")
+                        .header("Authorization", "Bearer " + franchiseeToken))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/v1/franchisees")
+                        .param("sectionStatus", "SUBMITTED")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isArray())
+                .andExpect(jsonPath("$.content[0].id").value(franchiseeId));
+    }
+
+    // ── A3: Re-reject VERIFIED section ────────────────────────────────────────
+
+    @Test
+    @DisplayName("Re-rejecting a VERIFIED section succeeds, writes history, flips overallStatus to INCOMPLETE")
+    void rejectVerifiedSection_writesHistory_flipsToIncomplete() throws Exception {
+        Map<String, Object> createReq = Map.of("franchiseeType", "INDIVIDUAL");
+        MvcResult createResult = mockMvc.perform(post("/api/v1/franchisees")
+                        .header("Authorization", "Bearer " + franchiseeToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(createReq)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long franchiseeId = extractLong(createResult, "id");
+
+        fillMandatoryInfo(franchiseeId);
+        addRelation(franchiseeId);
+        long firmId = createFirm(franchiseeId);
+        createSalon(firmId);
+
+        // Submit and verify all sections
+        mockMvc.perform(post("/api/v1/franchisees/" + franchiseeId + "/submit")
+                        .header("Authorization", "Bearer " + franchiseeToken))
+                .andExpect(status().isOk());
+
+        for (String section : new String[]{"FRANCHISEE_INFO", "RELATIONS", "FIRMS", "SALONS"}) {
+            mockMvc.perform(post("/api/v1/franchisees/" + franchiseeId + "/sections/" + section + "/verify")
+                            .header("Authorization", "Bearer " + adminToken))
+                    .andExpect(status().isOk());
+        }
+
+        // Franchisee is now ONBOARDED
+        mockMvc.perform(get("/api/v1/franchisees/" + franchiseeId)
+                        .header("Authorization", "Bearer " + franchiseeToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.overallStatus").value("ONBOARDED"));
+
+        // Re-reject a VERIFIED section
+        Map<String, Object> rejectReq = Map.of("rejectionReason", "Documents expired after verification");
+        mockMvc.perform(post("/api/v1/franchisees/" + franchiseeId + "/sections/FRANCHISEE_INFO/reject")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(rejectReq)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("REJECTED"));
+
+        // overallStatus flipped back to INCOMPLETE
+        mockMvc.perform(get("/api/v1/franchisees/" + franchiseeId)
+                        .header("Authorization", "Bearer " + franchiseeToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.overallStatus").value("INCOMPLETE"));
+
+        // History endpoint shows the re-rejection event
+        mockMvc.perform(get("/api/v1/franchisees/" + franchiseeId + "/sections/FRANCHISEE_INFO/history")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].oldStatus").value("VERIFIED"))
+                .andExpect(jsonPath("$[0].newStatus").value("REJECTED"))
+                .andExpect(jsonPath("$[0].reason").value("Documents expired after verification"));
+    }
+
     // ── helpers ───────────────────────────────────────────────────────────────
 
     private void fillMandatoryInfo(long franchiseeId) throws Exception {

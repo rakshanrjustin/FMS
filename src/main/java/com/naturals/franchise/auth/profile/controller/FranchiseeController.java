@@ -7,14 +7,18 @@ import com.naturals.franchise.auth.profile.dto.request.UpdateFranchiseeRequest;
 import com.naturals.franchise.auth.profile.dto.response.CompletenessResponse;
 import com.naturals.franchise.auth.profile.dto.response.FranchiseeRelationResponse;
 import com.naturals.franchise.auth.profile.dto.response.FranchiseeResponse;
-import com.naturals.franchise.auth.profile.dto.response.MessageResponse;
+import com.naturals.franchise.auth.profile.dto.response.ProfileSectionStatusHistoryResponse;
 import com.naturals.franchise.auth.profile.dto.response.ProfileSectionStatusResponse;
 import com.naturals.franchise.auth.profile.enums.ProfileSection;
+import com.naturals.franchise.auth.profile.enums.SectionStatus;
 import com.naturals.franchise.auth.profile.service.FranchiseeService;
 import com.naturals.franchise.auth.profile.service.ProfileCompletenessService;
 import com.naturals.franchise.auth.profile.service.ProfileSectionService;
 import com.naturals.franchise.auth.security.CustomUserDetails;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -26,7 +30,10 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1")
@@ -42,6 +49,14 @@ public class FranchiseeController {
         this.franchiseeService = franchiseeService;
         this.completenessService = completenessService;
         this.sectionService = sectionService;
+    }
+
+    @GetMapping("/franchisees")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'CORPORATE_ADMIN', 'STATE_HEAD', 'REGIONAL_MANAGER', 'CLUSTER_MANAGER')")
+    public ResponseEntity<Page<FranchiseeResponse>> listFranchisees(
+            @RequestParam(required = false) SectionStatus sectionStatus,
+            @PageableDefault(size = 20) Pageable pageable) {
+        return ResponseEntity.ok(franchiseeService.listFranchisees(sectionStatus, pageable));
     }
 
     @PostMapping("/franchisees")
@@ -128,7 +143,15 @@ public class FranchiseeController {
     }
 
     @GetMapping("/franchisees/{franchiseeId}/sections")
-    public ResponseEntity<?> getSections(@PathVariable Long franchiseeId) {
+    public ResponseEntity<List<ProfileSectionStatusResponse>> getSections(@PathVariable Long franchiseeId) {
         return ResponseEntity.ok(sectionService.getSectionStatuses(franchiseeId));
+    }
+
+    @GetMapping("/franchisees/{franchiseeId}/sections/{section}/history")
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'CORPORATE_ADMIN', 'STATE_HEAD', 'REGIONAL_MANAGER', 'CLUSTER_MANAGER')")
+    public ResponseEntity<List<ProfileSectionStatusHistoryResponse>> getSectionHistory(
+            @PathVariable Long franchiseeId,
+            @PathVariable ProfileSection section) {
+        return ResponseEntity.ok(sectionService.getSectionHistory(franchiseeId, section));
     }
 }
