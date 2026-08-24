@@ -1,0 +1,373 @@
+{
+  "info": {
+    "name": "Naturals FMS — Auth Module",
+    "description": "Authentication & Identity API for Naturals Franchise Management Platform.\n\n**Base URL:** http://localhost:8080/api/v1\n\n**Test users (seeded):**\n- admin@naturals.com / Admin@1234 → SUPER_ADMIN (requires MFA setup)\n- statehead@naturals.com / Admin@1234 → STATE_HEAD (no MFA)\n\n**Variable flow:** Run '01 Login (no MFA)' first — it auto-sets {{accessToken}} and {{refreshToken}} via the Tests tab.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl",      "value": "http://localhost:8080/api/v1", "type": "string" },
+    { "key": "accessToken",  "value": "", "type": "string" },
+    { "key": "refreshToken", "value": "", "type": "string" },
+    { "key": "mfaToken",     "value": "", "type": "string" },
+    { "key": "mfaSecret",    "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "01 Login (no MFA — STATE_HEAD)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r = pm.response.json();",
+                  "if (r.accessToken)  pm.collectionVariables.set('accessToken',  r.accessToken);",
+                  "if (r.refreshToken) pm.collectionVariables.set('refreshToken', r.refreshToken);",
+                  "if (r.mfaToken)     pm.collectionVariables.set('mfaToken',     r.mfaToken);",
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('has accessToken', () => pm.expect(r.accessToken).to.be.a('string').and.not.empty);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"statehead@naturals.com\",\n  \"password\": \"Admin@1234\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
+          }
+        },
+        {
+          "name": "02 Login (SUPER_ADMIN — triggers MFA setup)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r = pm.response.json();",
+                  "if (r.mfaToken) pm.collectionVariables.set('mfaToken', r.mfaToken);",
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('requiresMfaSetup is true', () => pm.expect(r.requiresMfaSetup).to.be.true);",
+                  "pm.test('mfaToken present', () => pm.expect(r.mfaToken).to.be.a('string').and.not.empty);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@naturals.com\",\n  \"password\": \"Admin@1234\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
+          }
+        },
+        {
+          "name": "03 Login — wrong password (expect 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));",
+                  "pm.test('generic error message', () => pm.expect(pm.response.json().message).to.eql('Invalid credentials'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"statehead@naturals.com\",\n  \"password\": \"wrongpassword\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth", "login"] }
+          }
+        },
+        {
+          "name": "04 Refresh Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r = pm.response.json();",
+                  "if (r.accessToken)  pm.collectionVariables.set('accessToken',  r.accessToken);",
+                  "if (r.refreshToken) pm.collectionVariables.set('refreshToken', r.refreshToken);",
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('new tokens issued', () => {",
+                  "  pm.expect(r.accessToken).to.be.a('string').and.not.empty;",
+                  "  pm.expect(r.refreshToken).to.be.a('string').and.not.empty;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/refresh", "host": ["{{baseUrl}}"], "path": ["auth", "refresh"] }
+          }
+        },
+        {
+          "name": "05 Logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/logout", "host": ["{{baseUrl}}"], "path": ["auth", "logout"] }
+          }
+        },
+        {
+          "name": "06 Forgot Password (always 200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK regardless of email', () => pm.response.to.have.status(200));",
+                  "// Check app logs for [EMAIL STUB] line to get the reset token"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"statehead@naturals.com\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/forgot-password", "host": ["{{baseUrl}}"], "path": ["auth", "forgot-password"] }
+          }
+        },
+        {
+          "name": "07 Reset Password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "// Grab the raw token from the app logs ([EMAIL STUB] line) and paste into the body"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"PASTE_RAW_TOKEN_FROM_LOGS\",\n  \"newPassword\": \"NewPassword@2024\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/reset-password", "host": ["{{baseUrl}}"], "path": ["auth", "reset-password"] }
+          }
+        },
+        {
+          "name": "08 Activate Account",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "// Token comes from logs after admin creates a user via POST /admin/users"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"PASTE_RAW_ACTIVATION_TOKEN_FROM_LOGS\",\n  \"password\": \"MyFirstPassword@1\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/activate", "host": ["{{baseUrl}}"], "path": ["auth", "activate"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "MFA",
+      "item": [
+        {
+          "name": "09 MFA Setup — Get QR Code URI",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r = pm.response.json();",
+                  "if (r.secret) pm.collectionVariables.set('mfaSecret', r.secret);",
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('qrCodeUri present', () => pm.expect(r.qrCodeUri).to.include('otpauth://totp/'));",
+                  "// Scan the qrCodeUri value in Google Authenticator / Authy / 1Password"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{mfaToken}}", "description": "Use mfaToken from login step 02" }
+            ],
+            "url": { "raw": "{{baseUrl}}/auth/mfa/setup", "host": ["{{baseUrl}}"], "path": ["auth", "mfa", "setup"] }
+          }
+        },
+        {
+          "name": "10 MFA Enable (completes setup, returns full tokens)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r = pm.response.json();",
+                  "if (r.accessToken)  pm.collectionVariables.set('accessToken',  r.accessToken);",
+                  "if (r.refreshToken) pm.collectionVariables.set('refreshToken', r.refreshToken);",
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "// After this, {{accessToken}} is set for the admin user"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{mfaToken}}", "description": "Use mfaToken from login step 02" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"secret\": \"{{mfaSecret}}\",\n  \"totpCode\": \"ENTER_6_DIGIT_CODE_FROM_AUTHENTICATOR_APP\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/mfa/enable", "host": ["{{baseUrl}}"], "path": ["auth", "mfa", "enable"] }
+          }
+        },
+        {
+          "name": "11 MFA Verify (after login with mfaRequired: true)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r = pm.response.json();",
+                  "if (r.accessToken)  pm.collectionVariables.set('accessToken',  r.accessToken);",
+                  "if (r.refreshToken) pm.collectionVariables.set('refreshToken', r.refreshToken);",
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{mfaToken}}", "description": "Use mfaToken from step 02 login" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"totpCode\": \"ENTER_6_DIGIT_CODE_FROM_AUTHENTICATOR_APP\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/auth/mfa/verify", "host": ["{{baseUrl}}"], "path": ["auth", "mfa", "verify"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "12 Create User (requires SUPER_ADMIN or CORPORATE_ADMIN token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "// Activation token logged in app as: [EMAIL STUB] ACTIVATION token for <email>: <raw_token>",
+                  "// Copy that token into request 08 Activate Account"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}", "description": "Must be SUPER_ADMIN or CORPORATE_ADMIN access token (from step 10 MFA Enable)" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"newuser@naturals.com\",\n  \"fullName\": \"New Franchise User\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/admin/users", "host": ["{{baseUrl}}"], "path": ["admin", "users"] }
+          }
+        },
+        {
+          "name": "12a Create User — unauthenticated (expect 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"hacker@naturals.com\",\n  \"fullName\": \"Hacker\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/admin/users", "host": ["{{baseUrl}}"], "path": ["admin", "users"] }
+          }
+        }
+      ]
+    }
+  ]
+}

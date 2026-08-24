@@ -1,0 +1,6 @@
+com/naturals/franchise/auth/profile/integration/FranchiseeProfileIntegrationTest.class
+com/naturals/franchise/auth/profile/service/TransferHistoryTest.class
+com/naturals/franchise/auth/integration/AuthIntegrationTest.class
+com/naturals/franchise/auth/service/AuthServiceUnitTest.class
+com/naturals/franchise/auth/profile/service/ProfileSubmitValidatorTest.class
+com/naturals/franchise/auth/service/TotpServiceTest.class

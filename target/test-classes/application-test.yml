@@ -1,0 +1,44 @@
+spring:
+  datasource:
+    # H2 in MySQL compatibility mode — avoids Docker for integration tests.
+    # NON_KEYWORDS=VALUE prevents H2 treating VALUE as a reserved word.
+    url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;MODE=MySQL;NON_KEYWORDS=VALUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+app:
+  security:
+    jwt:
+      signing-secret: test-signing-secret-that-is-at-least-32-bytes-long-for-hs256
+      access-token-ttl-seconds: 900
+      refresh-token-ttl-seconds: 604800
+      issuer: naturals-fms
+    mfa:
+      # 32 bytes Base64-encoded — test key only, never used in production
+      encryption-key: bmF0dXJhbHMtbWZhLXRlc3Qta2V5LTMyLWJ5dGVzISE=
+      totp-issuer: Naturals FMS Test
+    account-lockout:
+      max-failed-attempts: 5
+      lockout-duration-minutes: 15
+    tokens:
+      activation-ttl-hours: 24
+      reset-ttl-hours: 1
+  cors:
+    allowed-origins: http://localhost:3000
+  storage:
+    documents-path: ./target/test-uploads/documents

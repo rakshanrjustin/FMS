@@ -1,0 +1,645 @@
+{
+  "info": {
+    "name": "Naturals FMS — Franchisee Profile Module",
+    "description": "Franchisee Profile & Store Registration API.\n\n**Base URL:** http://localhost:8080/api/v1\n\n**Setup:**\n1. Import the Auth collection and run '01 Login' to get {{accessToken}} (use a FRANCHISEE role user).\n2. For admin actions (verify/reject) set {{adminToken}} manually or run '00 Get Admin Token' if you have a non-MFA admin.\n3. Run '01 Create Franchisee' — it auto-sets {{franchiseeId}}.\n4. Run firm → salon → submit → verify in order for the full onboarding flow.\n\n**Section values for path:** FRANCHISEE_INFO · RELATIONS · FIRMS · SALONS",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl",       "value": "http://localhost:8080/api/v1", "type": "string" },
+    { "key": "accessToken",   "value": "", "type": "string" },
+    { "key": "adminToken",    "value": "", "type": "string" },
+    { "key": "franchiseeId",  "value": "", "type": "string" },
+    { "key": "relId",         "value": "", "type": "string" },
+    { "key": "firmId",        "value": "", "type": "string" },
+    { "key": "salonId",       "value": "", "type": "string" }
+  ],
+  "item": [
+
+    {
+      "name": "01 — Franchisee Profile",
+      "item": [
+
+        {
+          "name": "01 Create Franchisee",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r = pm.response.json();",
+                  "if (r.id) pm.collectionVariables.set('franchiseeId', r.id);",
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('has id', () => pm.expect(r.id).to.be.a('number'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"franchiseeType\": \"INDIVIDUAL\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/franchisees", "host": ["{{baseUrl}}"], "path": ["franchisees"] }
+          }
+        },
+
+        {
+          "name": "02 Get Franchisee (full profile)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('has sections', () => pm.expect(pm.response.json().sections).to.be.an('array'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/franchisees/{{franchiseeId}}", "host": ["{{baseUrl}}"], "path": ["franchisees", "{{franchiseeId}}"] }
+          }
+        },
+
+        {
+          "name": "03 Update Franchisee Info (PATCH)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('panNumber updated', () => pm.expect(pm.response.json().panNumber).to.eql('ABCDE1234F'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"panNumber\": \"ABCDE1234F\",\n  \"dateOfBirth\": \"1985-06-15\",\n  \"addressLine1\": \"123 Main Street\",\n  \"addressLine2\": \"Apartment 4B\",\n  \"city\": \"Chennai\",\n  \"state\": \"Tamil Nadu\",\n  \"pincode\": \"600001\",\n  \"country\": \"India\",\n  \"relationsConsentGiven\": true\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/franchisees/{{franchiseeId}}", "host": ["{{baseUrl}}"], "path": ["franchisees", "{{franchiseeId}}"] }
+          }
+        },
+
+        {
+          "name": "04 Submit Profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK or 422 if incomplete', () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 422]);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/franchisees/{{franchiseeId}}/submit", "host": ["{{baseUrl}}"], "path": ["franchisees", "{{franchiseeId}}", "submit"] }
+          }
+        },
+
+        {
+          "name": "05 Get Completeness",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test('has complianceCompleteness', () => pm.expect(r.complianceCompleteness).to.be.a('number'));",
+                  "pm.test('has relationshipRichness', () => pm.expect(r.relationshipRichness).to.be.a('number'));",
+                  "console.log('Compliance:', r.complianceCompleteness + '%  |  Richness:', r.relationshipRichness + '%');",
+                  "if (r.missingComplianceItems.length) console.log('Missing:', r.missingComplianceItems);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/franchisees/{{franchiseeId}}/completeness", "host": ["{{baseUrl}}"], "path": ["franchisees", "{{franchiseeId}}", "completeness"] }
+          }
+        },
+
+        {
+          "name": "06 Get Section Statuses",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('returns 4 sections', () => pm.expect(pm.response.json()).to.have.lengthOf(4));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/franchisees/{{franchiseeId}}/sections", "host": ["{{baseUrl}}"], "path": ["franchisees", "{{franchiseeId}}", "sections"] }
+          }
+        }
+
+      ]
+    },
+
+    {
+      "name": "02 — Relations",
+      "item": [
+
+        {
+          "name": "01 Add Relation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r = pm.response.json();",
+                  "if (r.id) pm.collectionVariables.set('relId', r.id);",
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('has id', () => pm.expect(r.id).to.be.a('number'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jane Doe\",\n  \"relationType\": \"SPOUSE\",\n  \"dateOfBirth\": \"1988-03-20\",\n  \"anniversaryDate\": \"2010-11-05\",\n  \"phone\": \"9876543210\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/franchisees/{{franchiseeId}}/relations", "host": ["{{baseUrl}}"], "path": ["franchisees", "{{franchiseeId}}", "relations"] }
+          }
+        },
+
+        {
+          "name": "02 Update Relation (PATCH)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jane Doe\",\n  \"relationType\": \"SPOUSE\",\n  \"dateOfBirth\": \"1988-03-20\",\n  \"anniversaryDate\": \"2010-11-05\",\n  \"phone\": \"9123456789\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/franchisees/{{franchiseeId}}/relations/{{relId}}", "host": ["{{baseUrl}}"], "path": ["franchisees", "{{franchiseeId}}", "relations", "{{relId}}"] }
+          }
+        },
+
+        {
+          "name": "03 Delete Relation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/franchisees/{{franchiseeId}}/relations/{{relId}}", "host": ["{{baseUrl}}"], "path": ["franchisees", "{{franchiseeId}}", "relations", "{{relId}}"] }
+          }
+        }
+
+      ]
+    },
+
+    {
+      "name": "03 — Firms",
+      "item": [
+
+        {
+          "name": "01 Create Firm",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r = pm.response.json();",
+                  "if (r.id) pm.collectionVariables.set('firmId', r.id);",
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('has id', () => pm.expect(r.id).to.be.a('number'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Naturals Beauty Pvt Ltd\",\n  \"firmType\": \"PROPRIETORSHIP\",\n  \"gstNumber\": \"22ABCDE1234F1ZA\",\n  \"panNumber\": \"ABCDE1234F\",\n  \"bankAccountNumber\": \"123456789012\",\n  \"bankIfsc\": \"SBIN0001234\",\n  \"bankAccountHolder\": \"John Doe\",\n  \"bankName\": \"State Bank of India\",\n  \"addressLine1\": \"45 Business Park\",\n  \"city\": \"Chennai\",\n  \"state\": \"Tamil Nadu\",\n  \"pincode\": \"600010\",\n  \"country\": \"India\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/franchisees/{{franchiseeId}}/firms", "host": ["{{baseUrl}}"], "path": ["franchisees", "{{franchiseeId}}", "firms"] }
+          }
+        },
+
+        {
+          "name": "02 Update Firm (PATCH)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bankName\": \"HDFC Bank\",\n  \"bankIfsc\": \"HDFC0001234\",\n  \"bankAccountNumber\": \"987654321098\",\n  \"bankAccountHolder\": \"John Doe\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/firms/{{firmId}}", "host": ["{{baseUrl}}"], "path": ["firms", "{{firmId}}"] }
+          }
+        },
+
+        {
+          "name": "03 Transfer Firm Ownership",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('franchiseeId updated', () => pm.expect(pm.response.json().franchiseeId).to.be.a('number'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newFranchiseeId\": 2,\n  \"transferDate\": \"2025-01-15\",\n  \"reason\": \"Sale of business unit\",\n  \"approvedBy\": 1,\n  \"supportingDocumentRef\": \"documents/FRANCHISEE/1/sale-deed.pdf\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/firms/{{firmId}}/transfer-ownership", "host": ["{{baseUrl}}"], "path": ["firms", "{{firmId}}", "transfer-ownership"] }
+          }
+        }
+
+      ]
+    },
+
+    {
+      "name": "04 — Salons",
+      "item": [
+
+        {
+          "name": "01 Create Salon",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const r = pm.response.json();",
+                  "if (r.id) pm.collectionVariables.set('salonId', r.id);",
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('has id', () => pm.expect(r.id).to.be.a('number'));",
+                  "pm.test('currentFirmId set', () => pm.expect(r.currentFirmId).to.be.a('number'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Naturals Anna Nagar\",\n  \"addressLine1\": \"24 Second Avenue\",\n  \"addressLine2\": \"Near Roundtana\",\n  \"city\": \"Chennai\",\n  \"state\": \"Tamil Nadu\",\n  \"pincode\": \"600040\",\n  \"country\": \"India\",\n  \"areaSqft\": 650.50,\n  \"inaugurationDate\": \"2021-03-15\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/firms/{{firmId}}/salons", "host": ["{{baseUrl}}"], "path": ["firms", "{{firmId}}", "salons"] }
+          }
+        },
+
+        {
+          "name": "02 Update Salon (PATCH)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"areaSqft\": 720.00,\n  \"addressLine2\": \"Opp. to Anna Nagar Tower\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/salons/{{salonId}}", "host": ["{{baseUrl}}"], "path": ["salons", "{{salonId}}"] }
+          }
+        },
+
+        {
+          "name": "03 Transfer Salon to Another Firm",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('currentFirmId changed', () => pm.expect(pm.response.json().currentFirmId).to.be.a('number'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newFirmId\": 2,\n  \"transferDate\": \"2025-04-01\",\n  \"reason\": \"Restructuring salon under new firm entity\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/salons/{{salonId}}/transfer-firm", "host": ["{{baseUrl}}"], "path": ["salons", "{{salonId}}", "transfer-firm"] }
+          }
+        }
+
+      ]
+    },
+
+    {
+      "name": "05 — Admin Review (verify / reject)",
+      "item": [
+
+        {
+          "name": "Verify Section — FRANCHISEE_INFO",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('status is VERIFIED', () => pm.expect(pm.response.json().status).to.eql('VERIFIED'));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/franchisees/{{franchiseeId}}/sections/FRANCHISEE_INFO/verify", "host": ["{{baseUrl}}"], "path": ["franchisees", "{{franchiseeId}}", "sections", "FRANCHISEE_INFO", "verify"] }
+          }
+        },
+
+        {
+          "name": "Verify Section — RELATIONS",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/franchisees/{{franchiseeId}}/sections/RELATIONS/verify", "host": ["{{baseUrl}}"], "path": ["franchisees", "{{franchiseeId}}", "sections", "RELATIONS", "verify"] }
+          }
+        },
+
+        {
+          "name": "Verify Section — FIRMS",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/franchisees/{{franchiseeId}}/sections/FIRMS/verify", "host": ["{{baseUrl}}"], "path": ["franchisees", "{{franchiseeId}}", "sections", "FIRMS", "verify"] }
+          }
+        },
+
+        {
+          "name": "Verify Section — SALONS (→ ONBOARDED if all verified)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('status is VERIFIED', () => pm.expect(pm.response.json().status).to.eql('VERIFIED'));",
+                  "console.log('All 4 sections verified — franchisee should now be ONBOARDED. Run Get Franchisee to confirm.');"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": { "raw": "{{baseUrl}}/franchisees/{{franchiseeId}}/sections/SALONS/verify", "host": ["{{baseUrl}}"], "path": ["franchisees", "{{franchiseeId}}", "sections", "SALONS", "verify"] }
+          }
+        },
+
+        {
+          "name": "Reject Section — FRANCHISEE_INFO",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('status is REJECTED', () => pm.expect(pm.response.json().status).to.eql('REJECTED'));",
+                  "pm.test('rejectionReason present', () => pm.expect(pm.response.json().rejectionReason).to.be.a('string').and.not.empty);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rejectionReason\": \"PAN card copy is illegible. Please re-upload a clear scan.\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/franchisees/{{franchiseeId}}/sections/FRANCHISEE_INFO/reject", "host": ["{{baseUrl}}"], "path": ["franchisees", "{{franchiseeId}}", "sections", "FRANCHISEE_INFO", "reject"] }
+          }
+        },
+
+        {
+          "name": "Reject Section — RELATIONS",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rejectionReason\": \"Relation phone number appears invalid.\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/franchisees/{{franchiseeId}}/sections/RELATIONS/reject", "host": ["{{baseUrl}}"], "path": ["franchisees", "{{franchiseeId}}", "sections", "RELATIONS", "reject"] }
+          }
+        },
+
+        {
+          "name": "Reject Section — FIRMS",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rejectionReason\": \"GST number does not match records. Please verify.\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/franchisees/{{franchiseeId}}/sections/FIRMS/reject", "host": ["{{baseUrl}}"], "path": ["franchisees", "{{franchiseeId}}", "sections", "FIRMS", "reject"] }
+          }
+        },
+
+        {
+          "name": "Reject Section — SALONS",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rejectionReason\": \"Salon address does not match the submitted lease agreement.\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/franchisees/{{franchiseeId}}/sections/SALONS/reject", "host": ["{{baseUrl}}"], "path": ["franchisees", "{{franchiseeId}}", "sections", "SALONS", "reject"] }
+          }
+        }
+
+      ]
+    },
+
+    {
+      "name": "06 — Documents",
+      "item": [
+
+        {
+          "name": "Upload Document",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test('has fileUrl', () => pm.expect(r.fileUrl).to.be.a('string').and.not.empty);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "entityType", "value": "FRANCHISEE", "type": "text" },
+                { "key": "entityId",   "value": "{{franchiseeId}}", "type": "text" },
+                { "key": "documentType", "value": "PAN_CARD", "type": "text" },
+                { "key": "file",       "type": "file", "src": "" }
+              ]
+            },
+            "url": { "raw": "{{baseUrl}}/documents", "host": ["{{baseUrl}}"], "path": ["documents"] }
+          }
+        }
+
+      ]
+    }
+
+  ]
+}
